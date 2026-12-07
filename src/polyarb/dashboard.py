@@ -588,6 +588,12 @@ def load_fairvalue(db):
         ).fetchall()
         total = conn.execute(
             "SELECT COUNT(*) AS n FROM bs_measurements").fetchone()["n"]
+        # A published snapshot keeps only the newest rows and records the
+        # true count in snapshot_meta; the live DB has no such table.
+        if conn.execute("SELECT 1 FROM sqlite_master "
+                        "WHERE name='snapshot_meta'").fetchone():
+            total = conn.execute("SELECT value FROM snapshot_meta "
+                                 "WHERE key='bs_total'").fetchone()[0]
     except sqlite3.OperationalError:
         conn.close()
         return dict(rows=[], total=0, assets=[], params=None, avg_abs_div=0.0)

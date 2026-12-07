@@ -41,13 +41,15 @@ if ! POLYARB_SNAPSHOT_DEST="$PROJECT/data/live.sqlite" "$DATA/refresh_snapshot.s
   exit 1
 fi
 
-if git diff --quiet -- data/live.sqlite; then
+if ! git diff --quiet -- data/live.sqlite; then
+  git add data/live.sqlite
+  git commit -m "Refresh the Vercel snapshot (data through $(date '+%Y-%m-%d'))" >> "$LOG" 2>&1
+elif [[ -z $(git rev-list origin/main..HEAD) ]]; then
+  # Only quit if nothing is waiting: an earlier failed push must be retried,
+  # not hidden behind "nothing to publish".
   log "snapshot unchanged; nothing to publish"
   exit 0
 fi
-
-git add data/live.sqlite
-git commit -m "Refresh the Vercel snapshot (data through $(date '+%Y-%m-%d'))" >> "$LOG" 2>&1
 
 # Vercel deploys production from main, not necessarily the branch this repo
 # happens to be checked out on, so push both. (2026-08-31: pushes only went
